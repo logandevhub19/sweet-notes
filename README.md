@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Open When
 
 ## First push

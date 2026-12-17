@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open When</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body><main>
+<section id="write">
+<h1>Open When 💌</h1><p>Little letters for someone you love, saved for just the right moment 🎀</p>
+<label for="to">Who’s it for?</label><input id="to" placeholder="Their name">
+<label for="when">Open when…</label><input id="when" placeholder="you’re sad">
+<div class="row" id="ideas"></div>
+<label for="name">Letter name (optional)</label><input id="name" placeholder="Leave blank to use “Open when…”">
+<label for="text">Your letter</label><textarea id="text" placeholder="Dear you,"></textarea>
+<label>Envelope color</label><div class="row" id="colors"></div>
+<label for="file">Voice note (optional)</label>
+<div class="row"><button id="rec">Record</button><button id="drop" hidden>Remove voice note</button></div>
+<input type="file" id="file" accept="audio/*" style="margin-top:12px">
+<audio id="player" controls hidden style="width:100%;margin-top:12px"></audio>
+<label for="date">Lock until (optional)</label><input type="date" id="date">
+<div class="row"><button class="main" id="add">Seal with love 💗</button></div>
+<p id="msg" role="status"></p>
+<ul id="list"></ul>
+<button id="preview">Preview as recipient</button>
+</section>
+<section id="box" hidden>
+<h2 id="title"></h2><p>Tap the one that fits how you feel.</p>
+<div class="grid" id="grid"></div>
+<div id="letter" aria-live="polite"></div>
+<div class="row"><button id="back">Back to writing</button></div>
+</section>
+</main>
+<script src="app.js"></script></body></html>

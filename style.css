@@ -1,0 +1,51 @@
+:root{--bg:#ffe4ee;--card:#fffafc;--ink:#6b2d52;--soft:#8c5575;--line:#f3b4cd;--btn:#b83270;--btnink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#33182a;--card:#482440;--ink:#ffe9f3;--soft:#e6b5d0;--line:#83496e;--btn:#ffabcd;--btnink:#3d1530;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#33182a;--card:#482440;--ink:#ffe9f3;--soft:#e6b5d0;--line:#83496e;--btn:#ffabcd;--btnink:#3d1530;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;background-image:radial-gradient(var(--line) 2px,transparent 2px);background-size:26px 26px}
+main{max-width:620px;margin:auto;padding:28px 18px}
+h1,h2{font-family:Gaegu,cursive;font-weight:700;margin:0 0 6px}
+h1{font-size:3rem}section{background:var(--card);border:3px dashed var(--line);border-radius:28px;padding:22px}p{margin:0 0 18px;color:var(--soft)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+textarea{min-height:130px}
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 16px;background:var(--card);color:var(--ink)}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+button:focus-visible{outline:3px solid #e0566f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sw{width:36px;height:36px;padding:0;background:var(--c)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin:20px 0}
+.env{position:relative;aspect-ratio:3/2;border:0;border-radius:18px;background:var(--c);color:#1d2a4a;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:12px;text-align:center}
+.env:before{content:"";position:absolute;inset:0 0 42% 0;background:#0000001c;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .5s}
+.env:after{content:"♥";position:absolute;top:48%;left:50%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:#b3263f;color:#fff;line-height:34px}
+.env.opening:before{transform:scaleY(-.6)}
+.env.opening:after,.env.read:after{opacity:0}
+.paper{background:var(--card);padding:24px;border-radius:4px;border-top:8px solid var(--c);white-space:pre-wrap;overflow-wrap:anywhere;font-family:Gaegu,cursive;font-size:1.35rem;line-height:1.6;border-radius:18px;margin-top:8px}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}ul{padding:0}
+[hidden]{display:none!important}
+.env{transition:transform .2s}.env:hover{transform:rotate(-3deg) scale(1.04)}.env:after{background:#d6336c}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.env:hover{transform:none}}
+#write label{margin:28px 0 12px}#write .row{margin-top:20px}#msg{margin:14px 0}#preview{margin-top:8px}
+.fall{position:fixed;top:-40px;pointer-events:none;z-index:9;animation:fall 2.6s ease-in both}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.unfold{transform-origin:top;animation:unfold .6s ease-out}
+@keyframes unfold{from{transform:scaleY(0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.unfold{animation:none}}
+li span{margin-right:auto}
+
+/* iPhone 13 and up, including mini, Plus, Pro and Pro Max */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button,input:not([type=file]){min-height:44px;touch-action:manipulation}
+input,textarea{font-size:16px;min-width:0;max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+input::-webkit-date-and-time-value{text-align:left}
+.sw{width:44px;height:44px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+li{flex-wrap:wrap}
+li span{min-width:0;flex:1 1 160px;overflow-wrap:anywhere}
+.env{overflow-wrap:anywhere}
+@media(hover:none){.env:hover{transform:none}}
+@media(max-width:440px){main{padding:16px 12px}section{padding:18px 14px}h1{font-size:2.5rem}.paper{padding:18px}}

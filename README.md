@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Open When
 
 ## First push
@@ -18,3 +19,6 @@ In Netlify: Add new project > Import an existing project > GitHub > pick the rep
     git push
 
 Netlify redeploys on each push.
+=======
+# sweet-notes
+>>>>>>> 2f2a6a9bd5b300dd2358a50af2b876551984fe6a

@@ -1,5 +1,5 @@
 
-# Open When
+# Sweet Notes
 
 ## First push
 Create an empty repo on GitHub, then run this inside this folder:

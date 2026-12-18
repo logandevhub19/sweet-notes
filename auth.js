@@ -45,10 +45,9 @@ function init() {
     if (!email || !password || !name) { say("authmsg", "Add your email, a password and your name."); return; }
     if (password.length < 6) { say("authmsg", "Use at least 6 characters for the password."); return; }
     say("authmsg", "Creating your account…");
-    const { data, error } = await sb.auth.signUp({ email, password });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } });
     if (error) { say("authmsg", error.message); return; }
     if (!data.session) { say("authmsg", "Check your email to confirm, then sign in."); return; }
-    await sb.from("profiles").update({ name }).eq("id", data.user.id);
     say("authmsg", ""); route();
   };
 

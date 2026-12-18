@@ -1,5 +1,4 @@
-
-# Sweet Notes
+# Open When
 
 ## First push
 Create an empty repo on GitHub, then run this inside this folder:
@@ -19,6 +18,7 @@ In Netlify: Add new project > Import an existing project > GitHub > pick the rep
     git push
 
 Netlify redeploys on each push.
-=======
-# sweet-notes
->>>>>>> 2f2a6a9bd5b300dd2358a50af2b876551984fe6a
+
+## Supabase setup
+Open `config.js` and paste your Project URL and publishable key (`sb_publishable_...`).
+Never paste the `sb_secret_...` key anywhere in this project.

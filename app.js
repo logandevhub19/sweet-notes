@@ -12,23 +12,23 @@ function burst(){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   for(let i=0;i<36;i++){const h=el("span",["💗","🌸","✨","💕"][i%4]);h.className="fall";h.setAttribute("aria-hidden","true");h.style.left=Math.random()*95+"vw";h.style.fontSize=16+Math.random()*18+"px";h.style.animationDelay=Math.random()*.8+"s";h.onanimationend=()=>h.remove();document.body.append(h)}
 }
+const ICON='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>',STOP='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg>',MAX=3000000;
 let audio="",recorder;
-function setAudio(src){audio=src;$("player").hidden=$("drop").hidden=!src;if(src)$("player").src=src;else{$("player").removeAttribute("src");$("file").value=""}}
+function mic(state,sub){$("vstate").textContent=state;$("vtime").textContent=sub}
+function setAudio(src){audio=src;$("player").hidden=$("drop").hidden=!src;if(src){$("player").src=src;mic("Voice note added","Tap to record a new one")}else{$("player").removeAttribute("src");mic("Tap to record","Record as long as you like")}}
 function keep(blob){
-  if(blob.size>1500000){$("msg").textContent="That clip is too big. Keep it under 1.5 MB.";return}
+  if(blob.size>MAX){$("msg").textContent="That recording is too long to save here.";return}
   const r=new FileReader();r.onload=()=>setAudio(r.result);r.readAsDataURL(blob);
 }
-$("file").onchange=()=>{const f=$("file").files[0];if(f)keep(f)};
 $("drop").onclick=()=>setAudio("");
 $("rec").onclick=async()=>{
   if(recorder&&recorder.state==="recording"){recorder.stop();return}
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
-    recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>parts.push(e.data);
-    recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$("rec").textContent="Record";$("add").disabled=false;keep(new Blob(parts,{type:recorder.mimeType}))};
-    recorder.start();$("rec").textContent="Stop recording";$("add").disabled=true;
-    const r=recorder;setTimeout(()=>{if(r.state==="recording")r.stop()},60000);
-  }catch(e){$("msg").textContent="Couldn’t use the mic here. Upload an audio file instead."}
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];let size=0;
+    recorder=new MediaRecorder(stream,{audioBitsPerSecond:24000});recorder.ondataavailable=e=>{parts.push(e.data);size+=e.data.size;if(size>MAX*.95&&recorder.state==="recording"){recorder.stop();$("msg").textContent="That’s the longest a voice note can be here, so it stopped."}};
+    let t0,tick;recorder.onstop=()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());$("rec").classList.remove("on");$("rec").innerHTML=ICON;$("add").disabled=false;keep(new Blob(parts,{type:recorder.mimeType}))};
+    recorder.start(1000);$("rec").classList.add("on");$("rec").innerHTML=STOP;$("add").disabled=true;t0=Date.now();mic("Recording… tap to stop","0:00");tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);mic("Recording… tap to stop",Math.floor(s/60)+":"+String(s%60).padStart(2,"0"))},250);
+  }catch(e){$("msg").textContent="Couldn’t use the mic here. Check that mic access is allowed for this site."}
 };
 const mine=l=>(l.to||"").toLowerCase()===$("to").value.trim().toLowerCase();
 letters.forEach(l=>l.to??=$("to").value.trim());

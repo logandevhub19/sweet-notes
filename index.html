@@ -4,7 +4,25 @@
 <title>Open When</title>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body><main>
-<section id="write">
+<div id="bar" class="bar" hidden><span id="who"></span><button type="button" id="out">Sign out</button></div>
+<section id="auth" hidden>
+<h1>Open When 💌</h1><p>Sign in to send little letters to your person.</p>
+<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email">
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+<label for="nm">Your name (for new accounts)</label><input id="nm" autocomplete="given-name" placeholder="What your partner will see">
+<div class="row"><button class="main" id="signin">Sign in</button><button id="signup">Create account</button></div>
+<p id="authmsg" role="status"></p>
+</section>
+<section id="connect" hidden>
+<h2>Connect with your person 💞</h2><p>One of you makes a code and the other types it in.</p>
+<button class="main" id="mkcode">Make an invite code</button>
+<div id="codebox" hidden><p>Send them this code. It lasts 2 days.</p><div class="code" id="code"></div><button type="button" id="copy">Copy code</button></div>
+<label for="incode">Or enter your partner’s code</label>
+<input id="incode" autocapitalize="characters" autocomplete="off" placeholder="ABCD1234">
+<div class="row"><button class="main" id="join">Connect</button></div>
+<p id="cmsg" role="status"></p>
+</section>
+<section id="write" hidden>
 <h1>Open When 💌</h1><p>Little letters for someone you love, saved for just the right moment 🎀</p>
 <label for="to">Who’s it for?</label><input id="to" placeholder="Their name">
 <label for="when">Open when…</label><input id="when" placeholder="you’re sad">
@@ -12,10 +30,14 @@
 <label for="name">Letter name (optional)</label><input id="name" placeholder="Leave blank to use “Open when…”">
 <label for="text">Your letter</label><textarea id="text" placeholder="Dear you,"></textarea>
 <label>Envelope color</label><div class="row" id="colors"></div>
-<label for="file">Voice note (optional)</label>
-<div class="row"><button id="rec">Record</button><button id="drop" hidden>Remove voice note</button></div>
-<input type="file" id="file" accept="audio/*" style="margin-top:12px">
-<audio id="player" controls hidden style="width:100%;margin-top:12px"></audio>
+<label for="rec">Voice note (optional)</label>
+<div class="voice">
+<button type="button" id="rec" class="mic" aria-label="Record a voice note"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
+<div class="vtext"><strong id="vstate">Tap to record</strong><span id="vtime">Record as long as you like</span></div>
+</div>
+<audio id="player" controls hidden></audio>
+<div class="row"><button type="button" id="drop" hidden>Remove voice note</button></div>
+
 <label for="date">Lock until (optional)</label><input type="date" id="date">
 <div class="row"><button class="main" id="add">Seal with love 💗</button></div>
 <p id="msg" role="status"></p>
@@ -29,4 +51,7 @@
 <div class="row"><button id="back">Back to writing</button></div>
 </section>
 </main>
-<script src="app.js"></script></body></html>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+<script src="auth.js"></script></body></html>

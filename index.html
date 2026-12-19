@@ -154,16 +154,35 @@
         <div class="who"><div class="avatar" id="h-pt-av"></div><span id="h-pt-name"></span></div>
       </div>
       <p class="center sub" id="h-since"></p>
-      <div class="card soft">
-        <h2>Your space is ready</h2>
-        <p class="sub">Letters, the distance line and your shared story are arriving in the next updates.</p>
+      <div class="card">
+        <h2>Letters</h2>
+        <p class="sub" id="h-unread"></p>
+        <p class="sub" id="h-recent"></p>
+        <p class="sub" id="h-next"></p>
+        <div class="row"><button class="btn primary" id="h-write" type="button">Write a letter</button><button class="btn" id="h-inbox" type="button">Open inbox</button></div>
       </div>
+      <div class="card soft"><p class="sub" style="margin:0">The distance line and your shared story are coming in later updates.</p></div>
     </section>
 
     <section id="v-letters" class="view" hidden>
-      <h1>Letters</h1>
-      <div class="empty"><div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
-        <h2>Your letters will live here</h2><p class="sub">Writing, sealing and opening letters comes in the next update.</p></div>
+      <div class="head"><h1>Letters</h1><button id="l-write" class="btn primary sm" type="button">Write</button></div>
+      <div id="l-backup" class="card soft" hidden>
+        <p>You have an unsaved letter on this device.</p>
+        <div class="row"><button id="l-restore" class="btn" type="button">Restore it</button><button id="l-discard" class="btn ghost" type="button">Discard</button></div>
+      </div>
+      <div class="chips" id="l-chips" role="tablist" aria-label="Folders">
+        <button type="button" role="tab" data-f="inbox">Inbox <b class="n"></b></button>
+        <button type="button" role="tab" data-f="sent">Sent</button>
+        <button type="button" role="tab" data-f="drafts">Drafts <b class="n"></b></button>
+        <button type="button" role="tab" data-f="favorites">Favorites</button>
+        <button type="button" role="tab" data-f="archived">Archived</button>
+      </div>
+      <div class="tools">
+        <input id="l-search" type="search" placeholder="Search letters" aria-label="Search letters" autocomplete="off">
+        <select id="l-sort" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option></select>
+      </div>
+      <div id="l-list" class="list" aria-live="polite"></div>
+      <p id="l-empty" class="sub center" hidden></p>
     </section>
 
     <section id="v-distance" class="view" hidden>
@@ -241,12 +260,55 @@
 
   <nav class="tabbar" aria-label="Main">
     <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></button>
-    <button type="button" data-tab="letters"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Letters</span></button>
+    <button type="button" data-tab="letters"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Letters</span><em class="badge" id="tb-badge" role="img" hidden></em></button>
     <button type="button" data-tab="distance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h10"/></svg><span>Distance</span></button>
     <button type="button" data-tab="story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span>Our Story</span></button>
     <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
   </nav>
 </div>
+
+<section id="editor" class="sheet" hidden aria-label="Write a letter">
+  <header class="sheet-top"><button id="ed-back" class="link" type="button">Back</button><span id="ed-status" class="sub" role="status"></span><button id="ed-next" class="btn primary sm" type="button">Review</button></header>
+  <div class="sheet-body">
+    <input id="ed-title" class="ed-title" maxlength="120" placeholder="Title" aria-label="Title" autocomplete="off">
+    <div class="tb"><button id="ed-bold" type="button" aria-label="Bold"><b>B</b></button><button id="ed-italic" type="button" aria-label="Italic"><i>I</i></button><span id="ed-count" class="sub"></span></div>
+    <textarea id="ed-body" class="ed-body" maxlength="20000" placeholder="Dear you," aria-label="Your letter"></textarea>
+    <button id="ed-delete" class="link" type="button">Discard draft</button>
+  </div>
+</section>
+
+<section id="review" class="sheet" hidden aria-label="Review your letter">
+  <header class="sheet-top"><button id="rv-back" class="link" type="button">Edit</button><span></span><span></span></header>
+  <div class="sheet-body">
+    <h1>Review your letter</h1><p class="sub">To <strong id="rv-to"></strong></p>
+    <article class="paper"><h2 id="rv-title"></h2><div id="rv-body" class="rich"></div></article>
+    <fieldset class="deliver">
+      <legend>Delivery</legend>
+      <label class="opt"><input type="radio" name="dl" value="now" checked> Deliver now</label>
+      <label class="opt"><input type="radio" name="dl" value="later"> Seal until a date and time</label>
+      <input id="rv-when" type="datetime-local" aria-label="Unlock date and time" hidden>
+    </fieldset>
+    <p class="err" id="rv-err" role="alert"></p>
+    <button id="rv-send" class="btn primary" type="button">Send letter</button>
+  </div>
+</section>
+
+<section id="reader" class="sheet" hidden aria-label="Letter">
+  <header class="sheet-top"><button id="rd-close" class="link" type="button">Close</button><span></span><span></span></header>
+  <div class="sheet-body">
+    <div id="rd-env" class="envl" hidden><i class="flap"></i><b class="seal"></b></div>
+    <div id="rd-sealed" class="center" hidden><p id="rd-sealed-text"></p><p class="sub" id="rd-sealed-count"></p></div>
+    <article id="rd-paper" class="paper" hidden>
+      <p class="eyebrow" id="rd-meta"></p><h1 id="rd-title"></h1><div id="rd-body" class="rich"></div><p class="sub" id="rd-foot"></p>
+    </article>
+    <div class="row" id="rd-actions" hidden><button id="rd-fav" class="btn" type="button">Favorite</button><button id="rd-arch" class="btn" type="button">Archive</button></div>
+  </div>
+</section>
+
+<dialog id="dlg-confirm">
+  <h2 id="cf-title"></h2><p id="cf-text"></p>
+  <div class="row"><button id="cf-cancel" class="btn" type="button">Cancel</button><button id="cf-ok" class="btn danger-fill" type="button">Delete</button></div>
+</dialog>
 
 <dialog id="dlg-disc">
   <h2>Disconnect from <span id="dd-name"></span>?</h2>
@@ -258,5 +320,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
 <script src="core.js"></script>
 <script src="auth.js"></script>
+<script src="letters.js"></script>
 <script src="app.js"></script>
 </body></html>

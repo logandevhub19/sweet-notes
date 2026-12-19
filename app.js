@@ -9,6 +9,7 @@ async function route() {
   catch (e) {
     if (state.session) { $("er-msg").textContent = niceError(e); showScreen("error"); return; }
   }
+  if (!state.session || !state.profile || !state.profile.couple_id) lettersReset();
   if (!state.session) {
     if (!store.get("ow_onboarded")) { showScreen("onboarding"); obGo(0); }
     else { showScreen("auth"); authMode("signin"); }
@@ -113,10 +114,12 @@ function showTab(name) {
     if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   window.scrollTo(0, 0);
+  if (name === "letters" && typeof lettersRefresh === "function") lettersRefresh();
 }
 async function shellInit() {
   renderHome(); renderSettings();
   showTab(store.get("ow_tab") || "home");
+  lettersInit();
 }
 function renderHome() {
   const me = state.profile, pt = state.partner;
@@ -242,6 +245,7 @@ function watch() {
       const { data } = await sb.from("profiles").select("couple_id").eq("id", state.session.user.id).single();
       if (data && data.couple_id !== state.profile.couple_id) { await route(); return; }
       if (!$("connect").hidden) renderInvite();
+      lettersTick();
     } catch (e) { /* offline: try again next time */ }
   };
   setInterval(tick, 5000);
@@ -252,7 +256,7 @@ async function boot() {
   applyTheme();
   const syncOnline = () => { $("offline").hidden = navigator.onLine; };
   addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
-  setupAuth(); setupConnect(); setupSettings();
+  setupAuth(); setupConnect(); setupSettings(); setupLetters();
 
   const wait = new Promise(r => setTimeout(r, 1200));
   const err = initClient();

@@ -22,6 +22,18 @@ const tmp = {
   } catch (e) {}
 })();
 
+// What did the email link bring us here for? Read it before Supabase cleans the address bar.
+const urlInfo = { recovery: false, error: "" };
+(function () {
+  try {
+    const raw = location.hash.replace(/^#/, "") || location.search.replace(/^\?/, "");
+    const p = new URLSearchParams(raw);
+    if (p.get("type") === "recovery") urlInfo.recovery = true;
+    if (p.get("error") || p.get("error_code"))
+      urlInfo.error = p.get("error_description") || "That link didn’t work.";
+  } catch (e) {}
+})();
+
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

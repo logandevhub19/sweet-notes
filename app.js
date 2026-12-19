@@ -262,11 +262,18 @@ async function boot() {
   const err = initClient();
   if (err) { await wait; showScreen("auth"); authMode("signin"); $("si-err").textContent = err; return; }
 
+  if (urlInfo.recovery) state.recovering = true;
   sb.auth.onAuthStateChange(event => {
     if (event === "PASSWORD_RECOVERY") { state.recovering = true; setTimeout(route, 0); }
     else if (event === "SIGNED_OUT") setTimeout(route, 0);
   });
   await wait;
+  if (urlInfo.error) {
+    history.replaceState(null, "", location.pathname);
+    showScreen("auth"); authMode("forgot");
+    $("fo-err").textContent = "That link expired or was already used. Request a new one below.";
+    watch(); return;
+  }
   await route();
   watch();
 }

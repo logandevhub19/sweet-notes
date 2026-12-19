@@ -1,57 +1,262 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Open When</title>
-<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body><main>
-<div id="bar" class="bar" hidden><span id="who"></span><button type="button" id="out">Sign out</button></div>
-<section id="auth" hidden>
-<h1>Open When 💌</h1><p>Sign in to send little letters to your person.</p>
-<label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email">
-<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters">
-<label for="nm">Your name (for new accounts)</label><input id="nm" autocomplete="given-name" placeholder="What your partner will see">
-<div class="row"><button class="main" id="signin">Sign in</button><button id="signup">Create account</button></div>
-<p id="authmsg" role="status"></p>
-</section>
-<section id="connect" hidden>
-<h2>Connect with your person 💞</h2><p>One of you makes a code and the other types it in.</p>
-<button class="main" id="mkcode">Make an invite code</button>
-<div id="codebox" hidden><p>Send them this code. It lasts 2 days.</p><div class="code" id="code"></div><button type="button" id="copy">Copy code</button></div>
-<label for="incode">Or enter your partner’s code</label>
-<input id="incode" autocapitalize="characters" autocomplete="off" placeholder="ABCD1234">
-<div class="row"><button class="main" id="join">Connect</button></div>
-<p id="cmsg" role="status"></p>
-</section>
-<section id="write" hidden>
-<h1>Open When 💌</h1><p>Little letters for someone you love, saved for just the right moment 🎀</p>
-<label for="to">Who’s it for?</label><input id="to" placeholder="Their name">
-<label for="when">Open when…</label><input id="when" placeholder="you’re sad">
-<div class="row" id="ideas"></div>
-<label for="name">Letter name (optional)</label><input id="name" placeholder="Leave blank to use “Open when…”">
-<label for="text">Your letter</label><textarea id="text" placeholder="Dear you,"></textarea>
-<label>Envelope color</label><div class="row" id="colors"></div>
-<label for="rec">Voice note (optional)</label>
-<div class="voice">
-<button type="button" id="rec" class="mic" aria-label="Record a voice note"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
-<div class="vtext"><strong id="vstate">Tap to record</strong><span id="vtime">Record as long as you like</span></div>
-</div>
-<audio id="player" controls hidden></audio>
-<div class="row"><button type="button" id="drop" hidden>Remove voice note</button></div>
+<meta name="theme-color" content="#f4efe7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161216" media="(prefers-color-scheme: dark)">
+<title>Sweet Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="offline" class="offline" role="status" hidden>You’re offline. Some things won’t work until you’re back.</div>
+<div id="toasts" aria-live="polite"></div>
 
-<label for="date">Lock until (optional)</label><input type="date" id="date">
-<div class="row"><button class="main" id="add">Seal with love 💗</button></div>
-<p id="msg" role="status"></p>
-<ul id="list"></ul>
-<button id="preview">Preview as recipient</button>
+<!-- Splash -->
+<section id="splash" class="screen splash" aria-label="Sweet Notes">
+  <div class="wordmark">Sweet <em>Notes</em></div>
+  <div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
 </section>
-<section id="box" hidden>
-<h2 id="title"></h2><p>Tap the one that fits how you feel.</p>
-<div class="grid" id="grid"></div>
-<div id="letter" aria-live="polite"></div>
-<div class="row"><button id="back">Back to writing</button></div>
+
+<!-- Onboarding -->
+<section id="onboarding" class="screen" hidden>
+  <div class="ob-wrap">
+    <div class="line big"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
+    <article class="ob"><h1>Letters, across any distance</h1><p>Write the things you’d say if you were in the room. Keep them private, between the two of you.</p></article>
+    <article class="ob" hidden><h1>Sealed for the right moment</h1><p>Choose a date and time, and your letter stays closed until then. Perfect for the day they need it most.</p></article>
+    <article class="ob" hidden><h1>Always a little closer</h1><p>See how far apart you are, and watch the line between you grow shorter as you get closer.</p></article>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button id="ob-next" class="btn primary" type="button">Continue</button>
+    <button id="ob-skip" class="link" type="button">Skip</button>
+  </div>
 </section>
-</main>
+
+<!-- Sign in / sign up / recovery -->
+<section id="auth" class="screen" hidden>
+  <div class="card narrow">
+    <div class="wordmark sm">Sweet <em>Notes</em></div>
+
+    <form id="f-signin" novalidate>
+      <h1>Welcome back</h1><p class="sub">Sign in to your private space.</p>
+      <label for="si-email">Email</label>
+      <input id="si-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+      <label for="si-pw">Password</label>
+      <input id="si-pw" type="password" autocomplete="current-password">
+      <p class="err" id="si-err" role="alert"></p>
+      <button class="btn primary" type="submit">Sign in</button>
+      <button class="link" type="button" data-go="forgot">Forgot your password?</button>
+      <p class="alt">New here? <button class="link" type="button" data-go="signup">Create an account</button></p>
+    </form>
+
+    <form id="f-signup" novalidate hidden>
+      <h1>Create your account</h1><p class="sub">Just for the two of you. Nobody else can read your letters.</p>
+      <label for="su-name">Your name</label>
+      <input id="su-name" autocomplete="given-name" maxlength="40" placeholder="What your partner will see">
+      <label for="su-email">Email</label>
+      <input id="su-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+      <label for="su-pw">Password</label>
+      <input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+      <p class="err" id="su-err" role="alert"></p>
+      <button class="btn primary" type="submit">Create account</button>
+      <p class="alt">Already have one? <button class="link" type="button" data-go="signin">Sign in</button></p>
+    </form>
+
+    <form id="f-forgot" novalidate hidden>
+      <h1>Reset your password</h1><p class="sub">Enter your email and we’ll send you a link.</p>
+      <label for="fo-email">Email</label>
+      <input id="fo-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+      <p class="err" id="fo-err" role="alert"></p>
+      <p class="ok" id="fo-msg" role="status"></p>
+      <button class="btn primary" type="submit">Send reset link</button>
+      <button class="link" type="button" data-go="signin">Back to sign in</button>
+    </form>
+
+    <form id="f-reset" novalidate hidden>
+      <h1>Choose a new password</h1><p class="sub">Use at least 8 characters.</p>
+      <label for="re-pw">New password</label>
+      <input id="re-pw" type="password" autocomplete="new-password">
+      <label for="re-pw2">Confirm new password</label>
+      <input id="re-pw2" type="password" autocomplete="new-password">
+      <p class="err" id="re-err" role="alert"></p>
+      <button class="btn primary" type="submit">Save password</button>
+    </form>
+
+    <div id="p-verify" hidden>
+      <h1>Check your email</h1>
+      <p class="sub">We sent a confirmation link to <strong id="ve-email"></strong>. Open it to finish creating your account, then come back and sign in.</p>
+      <p class="ok" id="ve-msg" role="status"></p>
+      <button id="ve-resend" class="btn" type="button">Resend email</button>
+      <button class="link" type="button" data-go="signin">Back to sign in</button>
+    </div>
+  </div>
+</section>
+
+<!-- Connect with partner -->
+<section id="connect" class="screen" hidden>
+  <header class="topbar"><div class="wordmark sm">Sweet <em>Notes</em></div><button class="link" id="c-signout" type="button">Sign out</button></header>
+  <div id="connect-main" class="card narrow">
+    <h1>Connect with your person</h1>
+    <p class="sub">You both need to agree before your accounts are linked. You can only be connected to one person at a time.</p>
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" data-ctab="invite" aria-selected="true">Invite my partner</button>
+      <button type="button" role="tab" data-ctab="join" aria-selected="false">I have a code</button>
+    </div>
+
+    <div id="cp-invite">
+      <div id="inv-empty">
+        <p class="sub">Create a private code and link to send them. It expires in 48 hours, and you can cancel it any time.</p>
+        <button id="inv-create" class="btn primary" type="button">Create invitation</button>
+      </div>
+      <div id="inv-active" hidden>
+        <p class="sub">Send this code, or the link, to your partner.</p>
+        <div class="code" id="inv-code" aria-live="polite"></div>
+        <p class="sub center" id="inv-exp"></p>
+        <div class="row"><button id="inv-copy" class="btn" type="button">Copy link</button><button id="inv-share" class="btn" type="button" hidden>Share</button></div>
+        <div class="row"><button id="inv-regen" class="btn ghost" type="button">New code</button><button id="inv-cancel" class="btn ghost danger" type="button">Cancel invite</button></div>
+        <p class="sub center">Waiting for your partner. This page updates by itself.</p>
+      </div>
+    </div>
+
+    <form id="f-join" novalidate hidden>
+      <label for="j-code">Your partner’s code</label>
+      <input id="j-code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16" placeholder="ABCDE12345">
+      <p class="err" id="j-err" role="alert"></p>
+      <button class="btn primary" type="submit">Continue</button>
+    </form>
+  </div>
+
+  <div id="preview-card" class="card narrow" hidden>
+    <h1 id="pv-title"></h1>
+    <p class="sub" id="pv-sub"></p>
+    <button id="pv-accept" class="btn primary" type="button">Accept and connect</button>
+    <button id="pv-decline" class="btn" type="button">Decline</button>
+    <button id="pv-back" class="link" type="button">Back</button>
+  </div>
+</section>
+
+<!-- Error / retry -->
+<section id="error" class="screen" hidden>
+  <div class="card narrow center">
+    <h1>Something went wrong</h1><p class="sub" id="er-msg">We couldn’t load your space.</p>
+    <button id="er-retry" class="btn primary" type="button">Try again</button>
+    <button id="er-out" class="link" type="button">Sign out</button>
+  </div>
+</section>
+
+<!-- Main app -->
+<div id="shell" class="screen" hidden>
+  <main id="views">
+    <section id="v-home" class="view">
+      <header class="hero"><p class="eyebrow" id="h-date"></p><h1 id="h-greet"></h1></header>
+      <div class="pair card">
+        <div class="who"><div class="avatar" id="h-me-av"></div><span id="h-me-name"></span></div>
+        <div class="line wide"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
+        <div class="who"><div class="avatar" id="h-pt-av"></div><span id="h-pt-name"></span></div>
+      </div>
+      <p class="center sub" id="h-since"></p>
+      <div class="card soft">
+        <h2>Your space is ready</h2>
+        <p class="sub">Letters, the distance line and your shared story are arriving in the next updates.</p>
+      </div>
+    </section>
+
+    <section id="v-letters" class="view" hidden>
+      <h1>Letters</h1>
+      <div class="empty"><div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
+        <h2>Your letters will live here</h2><p class="sub">Writing, sealing and opening letters comes in the next update.</p></div>
+    </section>
+
+    <section id="v-distance" class="view" hidden>
+      <h1>Distance</h1>
+      <div class="empty"><div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
+        <h2>The line between you</h2><p class="sub">Add your cities and the line will show how far apart you are. Coming soon.</p></div>
+    </section>
+
+    <section id="v-story" class="view" hidden>
+      <h1>Our Story</h1>
+      <div class="empty"><div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
+        <h2>Your shared timeline</h2><p class="sub">Memories, photos and important dates will gather here in a later update.</p></div>
+    </section>
+
+    <section id="v-settings" class="view" hidden>
+      <h1>Settings</h1>
+
+      <div class="card">
+        <h2>Profile</h2>
+        <div class="prof">
+          <div class="avatar lg" id="st-av"></div>
+          <div class="col">
+            <button id="st-photo-btn" class="btn sm" type="button">Change photo</button>
+            <button id="st-photo-rm" class="link" type="button">Remove photo</button>
+            <input id="st-photo" type="file" accept="image/*" hidden>
+          </div>
+        </div>
+        <form id="f-profile" novalidate>
+          <label for="st-name">Display name</label>
+          <input id="st-name" maxlength="40" autocomplete="given-name">
+          <p class="err" id="st-name-err" role="alert"></p>
+          <button class="btn" type="submit">Save name</button>
+        </form>
+        <p class="sub">Signed in as <strong id="st-email"></strong></p>
+      </div>
+
+      <div class="card">
+        <h2>Account</h2>
+        <form id="f-email" novalidate>
+          <label for="st-newemail">New email</label>
+          <input id="st-newemail" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
+          <p class="err" id="st-email-err" role="alert"></p>
+          <button class="btn" type="submit">Change email</button>
+        </form>
+        <form id="f-pw" novalidate>
+          <label for="st-newpw">New password</label>
+          <input id="st-newpw" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+          <p class="err" id="st-pw-err" role="alert"></p>
+          <button class="btn" type="submit">Change password</button>
+        </form>
+        <button id="st-out" class="btn ghost" type="button">Sign out</button>
+      </div>
+
+      <div class="card">
+        <h2>Appearance</h2>
+        <div class="seg" role="group" aria-label="Appearance">
+          <button type="button" data-theme-pref="system">System</button>
+          <button type="button" data-theme-pref="light">Light</button>
+          <button type="button" data-theme-pref="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Partner</h2>
+        <p class="sub">Connected with <strong id="st-pt-name"></strong><br><span id="st-pt-since"></span></p>
+        <button id="st-disc" class="btn danger" type="button">Disconnect…</button>
+      </div>
+
+      <div class="card">
+        <h2>Delete account</h2>
+        <p class="sub">Permanent account deletion, with identity check and data export, arrives in a later update.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span>Home</span></button>
+    <button type="button" data-tab="letters"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Letters</span></button>
+    <button type="button" data-tab="distance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h10"/></svg><span>Distance</span></button>
+    <button type="button" data-tab="story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span>Our Story</span></button>
+    <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<dialog id="dlg-disc">
+  <h2>Disconnect from <span id="dd-name"></span>?</h2>
+  <p>This ends your connection. Location sharing stops and shared features switch off. Your accounts stay, and letters already sent or received are kept. You can connect with someone new afterwards.</p>
+  <div class="row"><button id="dd-cancel" class="btn" type="button">Keep connection</button><button id="dd-confirm" class="btn danger-fill" type="button">Disconnect</button></div>
+</dialog>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
+<script src="core.js"></script>
+<script src="auth.js"></script>
 <script src="app.js"></script>
-<script src="auth.js"></script></body></html>
+</body></html>

@@ -1,78 +1,92 @@
-// Sign in + connect screens
-let sb, partner = null, poll;
-const SCREENS = ["auth", "connect", "write", "box"];
-function show(which) {
-  SCREENS.forEach(id => $(id).hidden = id !== which);
-  $("bar").hidden = which === "auth";
-  if (which !== "connect") clearInterval(poll);
-}
-const say = (id, t) => { $(id).textContent = t; };
+// Onboarding + sign in / sign up / password reset / email verification
 
-async function route() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) { partner = null; show("auth"); return; }
-  const { data } = await sb.rpc("my_partner");
-  partner = data && data[0] ? data[0] : null;
-  if (!partner) {
-    $("who").textContent = "Not connected yet";
-    if ($("connect").hidden) { show("connect"); poll = setInterval(route, 4000); }
-    return;
-  }
-  $("who").textContent = "Connected with " + partner.name + " 💞";
-  $("to").value = partner.name || "";
-  list();
-  if ($("write").hidden && $("box").hidden) show("write");
+// ---------- Onboarding ----------
+let obIndex = 0;
+function obGo(i) {
+  obIndex = i;
+  $$("#onboarding .ob").forEach((a, n) => { a.hidden = n !== i; });
+  $$("#onboarding .dots i").forEach((d, n) => d.classList.toggle("on", n === i));
+  $("ob-next").textContent = i === 2 ? "Get started" : "Continue";
+}
+function finishOnboarding() { store.set("ow_onboarded", "1"); route(); }
+
+// ---------- Auth screens ----------
+const AUTH_PANELS = { signin: "f-signin", signup: "f-signup", forgot: "f-forgot", reset: "f-reset", verify: "p-verify" };
+function authMode(mode) {
+  Object.values(AUTH_PANELS).forEach(id => { $(id).hidden = true; });
+  $(AUTH_PANELS[mode]).hidden = false;
+  $$("#auth .err").forEach(e => { e.textContent = ""; });
+  $("fo-msg").textContent = ""; $("ve-msg").textContent = "";
+  if (mode === "verify") $("ve-email").textContent = state.pendingEmail || "your email";
+  const first = $(AUTH_PANELS[mode]).querySelector("input");
+  if (first && matchMedia("(pointer:fine)").matches) setTimeout(() => first.focus(), 50);
 }
 
-function init() {
-  if (typeof supabase === "undefined") { show("auth"); say("authmsg", "Couldn’t load Supabase. Check your internet and refresh."); return; }
-  if (!window.CONFIG || CONFIG.SUPABASE_URL.includes("YOUR-PROJECT") || CONFIG.SUPABASE_KEY.includes("YOUR_KEY")) {
-    show("auth"); say("authmsg", "Add your Supabase URL and publishable key in config.js first."); return;
-  }
-  sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+function onSubmit(formId, errId, fn) {
+  const form = $(formId);
+  form.addEventListener("submit", ev => {
+    ev.preventDefault();
+    busy(form.querySelector("button[type=submit]"), () => fn(form), $(errId));
+  });
+}
 
-  $("signin").onclick = async () => {
-    const email = $("em").value.trim(), password = $("pw").value;
-    if (!email || !password) { say("authmsg", "Add your email and password."); return; }
-    say("authmsg", "Signing in…");
+function setupAuth() {
+  $("ob-next").onclick = () => (obIndex < 2 ? obGo(obIndex + 1) : finishOnboarding());
+  $("ob-skip").onclick = finishOnboarding;
+  $$("[data-go]").forEach(b => { b.onclick = () => authMode(b.dataset.go); });
+
+  onSubmit("f-signin", "si-err", async () => {
+    const email = $("si-email").value.trim(), password = $("si-pw").value;
+    if (!email || !password) throw new Error("Enter your email and password.");
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) { say("authmsg", error.message); return; }
-    say("authmsg", ""); route();
-  };
+    if (error) {
+      if (/not confirmed/i.test(error.message)) { state.pendingEmail = email; authMode("verify"); return; }
+      throw error;
+    }
+    $("si-pw").value = "";
+    await route();
+  });
 
-  $("signup").onclick = async () => {
-    const email = $("em").value.trim(), password = $("pw").value, name = $("nm").value.trim();
-    if (!email || !password || !name) { say("authmsg", "Add your email, a password and your name."); return; }
-    if (password.length < 6) { say("authmsg", "Use at least 6 characters for the password."); return; }
-    say("authmsg", "Creating your account…");
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name } } });
-    if (error) { say("authmsg", error.message); return; }
-    if (!data.session) { say("authmsg", "Check your email to confirm, then sign in."); return; }
-    say("authmsg", ""); route();
-  };
+  onSubmit("f-signup", "su-err", async () => {
+    const name = $("su-name").value.trim(), email = $("su-email").value.trim(), password = $("su-pw").value;
+    if (!name) throw new Error("Add the name your partner will see.");
+    if (name.length > 40) throw new Error("Keep your name under 40 characters.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.");
+    if (password.length < 8) throw new Error("Use at least 8 characters for your password.");
+    const { data, error } = await sb.auth.signUp({
+      email, password, options: { data: { name }, emailRedirectTo: location.origin }
+    });
+    if (error) throw error;
+    if (data.user && data.user.identities && data.user.identities.length === 0)
+      throw new Error("An account with that email already exists. Try signing in.");
+    $("su-pw").value = "";
+    if (!data.session) { state.pendingEmail = email; authMode("verify"); return; }
+    await route();
+  });
 
-  $("out").onclick = async () => { await sb.auth.signOut(); $("codebox").hidden = true; route(); };
+  onSubmit("f-forgot", "fo-err", async () => {
+    const email = $("fo-email").value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter the email you signed up with.");
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    if (error) throw error;
+    $("fo-msg").textContent = "If that email has an account, a reset link is on its way.";
+  });
 
-  $("mkcode").onclick = async () => {
-    say("cmsg", "");
-    const { data, error } = await sb.rpc("create_invite");
-    if (error) { say("cmsg", error.message); return; }
-    $("code").textContent = data; $("codebox").hidden = false;
-  };
+  onSubmit("f-reset", "re-err", async () => {
+    const pw = $("re-pw").value, pw2 = $("re-pw2").value;
+    if (pw.length < 8) throw new Error("Use at least 8 characters.");
+    if (pw !== pw2) throw new Error("The two passwords don’t match.");
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) throw error;
+    $("re-pw").value = $("re-pw2").value = "";
+    state.recovering = false;
+    toast("Password updated");
+    await route();
+  });
 
-  $("copy").onclick = async () => {
-    try { await navigator.clipboard.writeText($("code").textContent); say("cmsg", "Copied!"); }
-    catch (e) { say("cmsg", "Couldn’t copy. Select the code and copy it yourself."); }
-  };
-
-  $("join").onclick = async () => {
-    const c = $("incode").value.trim();
-    if (!c) { say("cmsg", "Type your partner’s code first."); return; }
-    const { error } = await sb.rpc("accept_invite", { c });
-    if (error) { say("cmsg", "That code didn’t work. Check it or ask for a new one."); return; }
-    say("cmsg", ""); route();
-  };
-
-  route();
+  $("ve-resend").onclick = () => busy($("ve-resend"), async () => {
+    const { error } = await sb.auth.resend({ type: "signup", email: state.pendingEmail, options: { emailRedirectTo: location.origin } });
+    if (error) throw error;
+    $("ve-msg").textContent = "Sent again. Check your inbox and spam folder.";
+  }, $("ve-msg"));
 }
-init();

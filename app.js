@@ -1,61 +1,269 @@
-const $=id=>document.getElementById(id);
-const colors={Pink:"#f4b8c4",Butter:"#f6dc8b",Mint:"#aedcc4",Lilac:"#cdbcf0",Kraft:"#d8b48a"};
-let letters=[],color=colors.Pink,read=new Set();
-try{const s=JSON.parse(localStorage.getItem("ow"));if(s){letters=s.letters||[];$("to").value=s.to||""}}catch(e){}
-const save=()=>{try{localStorage.setItem("ow",JSON.stringify({letters,to:$("to").value}))}catch(e){$("msg").textContent="Not enough space to save this. It will be gone if you reload."}};
-function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
-["you’re sad","you’re happy","you miss me","you can’t sleep"].forEach(t=>$("ideas").append(el("button",t,()=>$("when").value=t)));
-Object.entries(colors).forEach(([name,c])=>{const b=el("button","",()=>{color=c;[...$("colors").children].forEach(x=>x.setAttribute("aria-pressed",x===b))});b.className="sw";b.style.setProperty("--c",c);b.setAttribute("aria-label",name);b.setAttribute("aria-pressed",c===color);$("colors").append(b)});
-const locked=d=>!!d&&d>new Date().toLocaleDateString("en-CA");
-const nice=d=>new Date(d+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-function burst(){
-  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-  for(let i=0;i<36;i++){const h=el("span",["💗","🌸","✨","💕"][i%4]);h.className="fall";h.setAttribute("aria-hidden","true");h.style.left=Math.random()*95+"vw";h.style.fontSize=16+Math.random()*18+"px";h.style.animationDelay=Math.random()*.8+"s";h.onanimationend=()=>h.remove();document.body.append(h)}
+// App: routing, connect/invite flow, home, settings, boot
+
+let currentTab = "home";
+
+// ---------- Routing ----------
+async function route() {
+  if (state.recovering) { showScreen("auth"); authMode("reset"); return; }
+  try { await loadMe(); }
+  catch (e) {
+    if (state.session) { $("er-msg").textContent = niceError(e); showScreen("error"); return; }
+  }
+  if (!state.session) {
+    if (!store.get("ow_onboarded")) { showScreen("onboarding"); obGo(0); }
+    else { showScreen("auth"); authMode("signin"); }
+    return;
+  }
+  if (!state.profile || !state.profile.couple_id) { showScreen("connect"); await connectInit(); return; }
+  showScreen("shell");
+  await shellInit();
 }
-const ICON='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>',STOP='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg>',MAX=3000000;
-let audio="",recorder;
-function mic(state,sub){$("vstate").textContent=state;$("vtime").textContent=sub}
-function setAudio(src){audio=src;$("player").hidden=$("drop").hidden=!src;if(src){$("player").src=src;mic("Voice note added","Tap to record a new one")}else{$("player").removeAttribute("src");mic("Tap to record","Record as long as you like")}}
-function keep(blob){
-  if(blob.size>MAX){$("msg").textContent="That recording is too long to save here.";return}
-  const r=new FileReader();r.onload=()=>setAudio(r.result);r.readAsDataURL(blob);
+
+// ---------- Connect ----------
+function showConnectTab(tab) {
+  $$("[data-ctab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.ctab === tab)));
+  $("cp-invite").hidden = tab !== "invite";
+  $("f-join").hidden = tab !== "join";
 }
-$("drop").onclick=()=>setAudio("");
-$("rec").onclick=async()=>{
-  if(recorder&&recorder.state==="recording"){recorder.stop();return}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];let size=0;
-    recorder=new MediaRecorder(stream,{audioBitsPerSecond:24000});recorder.ondataavailable=e=>{parts.push(e.data);size+=e.data.size;if(size>MAX*.95&&recorder.state==="recording"){recorder.stop();$("msg").textContent="That’s the longest a voice note can be here, so it stopped."}};
-    let t0,tick;recorder.onstop=()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());$("rec").classList.remove("on");$("rec").innerHTML=ICON;$("add").disabled=false;keep(new Blob(parts,{type:recorder.mimeType}))};
-    recorder.start(1000);$("rec").classList.add("on");$("rec").innerHTML=STOP;$("add").disabled=true;t0=Date.now();mic("Recording… tap to stop","0:00");tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);mic("Recording… tap to stop",Math.floor(s/60)+":"+String(s%60).padStart(2,"0"))},250);
-  }catch(e){$("msg").textContent="Couldn’t use the mic here. Check that mic access is allowed for this site."}
-};
-const mine=l=>(l.to||"").toLowerCase()===$("to").value.trim().toLowerCase();
-letters.forEach(l=>l.to??=$("to").value.trim());
-let editing=null;
-function edit(l){
-  editing=l;$("name").value=l.title||"";$("when").value=l.when;$("text").value=l.text;$("date").value=l.date||"";setAudio(l.audio||"");
-  const b=$("colors").children[Object.values(colors).indexOf(l.color)];if(b)b.click();
-  $("add").textContent="Save changes 💗";$("when").focus();$("when").scrollIntoView({block:"center"});
+function hidePreview() { $("preview-card").hidden = true; $("connect-main").hidden = false; }
+
+async function connectInit() {
+  hidePreview(); showConnectTab("invite");
+  $("j-err").textContent = "";
+  await refreshInvite();
+  const code = tmp.get("ow_invite");
+  if (code) {
+    tmp.del("ow_invite");
+    showConnectTab("join"); $("j-code").value = code.toUpperCase();
+    try { await openPreview(code); } catch (e) { $("j-err").textContent = niceError(e); }
+  }
 }
-const label=l=>l.title||"Open when "+l.when;
-function list(){
-  $("list").replaceChildren(...letters.map((l,i)=>{if(!mine(l))return "";const li=el("li","");li.append(el("span",label(l)+(l.date?" 🔒 "+nice(l.date):"")),el("button","Edit",()=>edit(l)),el("button","Remove",()=>{if(editing===l){editing=null;$("add").textContent="Seal with love 💗";$("name").value=$("when").value=$("text").value=$("date").value="";setAudio("")}letters.splice(i,1);read.clear();save();list()}));return li}));
+async function refreshInvite() {
+  const { data, error } = await sb.rpc("my_invite");
+  if (error) { toast(niceError(error), "bad"); return; }
+  state.invite = data; renderInvite();
 }
-$("add").onclick=()=>{
-  const when=$("when").value.trim(),text=$("text").value.trim();
-  if(!(when||$("name").value.trim())||!text){$("msg").textContent="Add a moment or a name, plus your letter.";return}
-  const at=letters.indexOf(editing);letters.splice(at<0?letters.length:at,at<0?0:1,{to:$("to").value.trim(),title:$("name").value.trim(),when,text,color,audio,date:$("date").value});editing=null;read.clear();$("name").value="";$("add").textContent="Seal with love 💗";setAudio("");$("when").value=$("text").value=$("date").value="";$("msg").textContent="Yay, your letter is sealed! 🌸";save();list();
-};
-$("to").oninput=()=>{save();list()};
-$("preview").onclick=()=>{
-  if(!letters.some(mine)){$("msg").textContent="Seal at least one letter for this name first.";return}
-  const to=$("to").value.trim();
-  $("title").textContent=to?"Letters for "+to:"Letters for you";
-  $("letter").replaceChildren();
-  $("grid").replaceChildren(...letters.map((l,i)=>{if(!mine(l))return "";const b=el("button",label(l)+(locked(l.date)?" 🔒 "+nice(l.date):""));b.className="env"+(read.has(i)?" read":"");b.style.setProperty("--c",l.color);
-    b.onclick=()=>{if(locked(l.date)){const p=el("div","No peeking yet! This one opens on "+nice(l.date)+" 🎀");p.className="paper";p.style.setProperty("--c",l.color);$("letter").replaceChildren(p);return}b.classList.add("opening");read.add(i);setTimeout(()=>{b.classList.remove("opening");b.classList.add("read");const p=el("div",l.text);p.className="paper";p.style.setProperty("--c",l.color);$("letter").replaceChildren(p);p.classList.add("unfold");if(l.audio){const a=el("audio","");a.controls=true;a.src=l.audio;a.style.cssText="display:block;width:100%;margin-top:16px";p.append(a)}burst();p.scrollIntoView({behavior:"smooth",block:"nearest"})},500)};return b}));
-  $("write").hidden=true;$("box").hidden=false;scrollTo(0,0);
-};
-$("back").onclick=()=>{$("box").hidden=true;$("write").hidden=false};
-list();
+function inviteLink(code) { return location.origin + location.pathname + "?invite=" + encodeURIComponent(code); }
+function renderInvite() {
+  const inv = state.invite && new Date(state.invite.expires_at) > new Date() ? state.invite : null;
+  $("inv-empty").hidden = !!inv; $("inv-active").hidden = !inv;
+  if (inv) { $("inv-code").textContent = inv.code; $("inv-exp").textContent = "Expires in " + timeLeft(inv.expires_at); }
+}
+async function openPreview(code) {
+  const { data, error } = await sb.rpc("preview_invite", { c: code });
+  if (error) throw error;
+  state.preview = { code, ...data };
+  $("pv-title").textContent = `${data.from_name} wants to connect with you`;
+  $("pv-sub").textContent = "If you accept, your two accounts will be linked and you can start sending letters. You can disconnect at any time. This invite expires in " + timeLeft(data.expires_at) + ".";
+  $("connect-main").hidden = true; $("preview-card").hidden = false;
+}
+
+function setupConnect() {
+  $$("[data-ctab]").forEach(b => { b.onclick = () => showConnectTab(b.dataset.ctab); });
+  $("c-signout").onclick = signOut;
+
+  const create = async () => {
+    const { data, error } = await sb.rpc("create_invite");
+    if (error) throw error;
+    state.invite = data; renderInvite();
+  };
+  $("inv-create").onclick = () => busy($("inv-create"), create);
+  $("inv-regen").onclick = () => busy($("inv-regen"), async () => { await create(); toast("New code created. The old one no longer works."); });
+  $("inv-cancel").onclick = () => busy($("inv-cancel"), async () => {
+    const { error } = await sb.rpc("cancel_invite");
+    if (error) throw error;
+    state.invite = null; renderInvite(); toast("Invitation cancelled");
+  });
+  $("inv-copy").onclick = () => busy($("inv-copy"), async () => {
+    try { await navigator.clipboard.writeText(inviteLink(state.invite.code)); toast("Link copied"); }
+    catch (e) { toast("Couldn’t copy. Share the code instead.", "bad"); }
+  });
+  if (navigator.share) {
+    $("inv-share").hidden = false;
+    $("inv-share").onclick = async () => {
+      try { await navigator.share({ title: "Sweet Notes", text: "I’d like to connect with you on Sweet Notes.", url: inviteLink(state.invite.code) }); }
+      catch (e) { /* cancelled */ }
+    };
+  }
+
+  onSubmit("f-join", "j-err", async () => {
+    const code = $("j-code").value.trim();
+    if (!code) throw new Error("Type your partner’s code first.");
+    await openPreview(code);
+  });
+  $("pv-back").onclick = hidePreview;
+  $("pv-accept").onclick = () => busy($("pv-accept"), async () => {
+    const { error } = await sb.rpc("accept_invite", { c: state.preview.code });
+    if (error) throw error;
+    toast("You’re connected");
+    await route();
+  });
+  $("pv-decline").onclick = () => busy($("pv-decline"), async () => {
+    const { error } = await sb.rpc("decline_invite", { c: state.preview.code });
+    if (error) throw error;
+    $("j-code").value = ""; hidePreview(); toast("Invitation declined");
+  });
+}
+
+// ---------- Shell: Home + tabs ----------
+function showTab(name) {
+  currentTab = name; store.set("ow_tab", name);
+  $$(".view").forEach(v => { v.hidden = v.id !== "v-" + name; });
+  $$(".tabbar [data-tab]").forEach(b => {
+    if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+}
+async function shellInit() {
+  renderHome(); renderSettings();
+  showTab(store.get("ow_tab") || "home");
+}
+function renderHome() {
+  const me = state.profile, pt = state.partner;
+  $("h-date").textContent = longDate();
+  $("h-greet").textContent = `${greeting()}, ${me.name}`;
+  $("h-me-name").textContent = me.name;
+  $("h-pt-name").textContent = pt ? pt.name : "";
+  const s = pt ? since(pt.connected_since) : "";
+  $("h-since").textContent = !pt ? "" : s === "today" ? "You connected today" : "Connected for " + s;
+  paintAvatar($("h-me-av"), me.name, me.avatar_path);
+  if (pt) paintAvatar($("h-pt-av"), pt.name, pt.avatar_path);
+}
+
+// ---------- Settings ----------
+function renderSettings() {
+  const me = state.profile, pt = state.partner;
+  $("st-name").value = me.name;
+  $("st-email").textContent = state.session.user.email;
+  $("st-photo-rm").hidden = !me.avatar_path;
+  paintAvatar($("st-av"), me.name, me.avatar_path);
+  if (pt) {
+    $("st-pt-name").textContent = pt.name;
+    $("st-pt-since").textContent = "Since " + new Date(pt.connected_since).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    $("dd-name").textContent = pt.name;
+  }
+  applyTheme();
+}
+
+function resizeImage(file, max) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => (b ? resolve(b) : reject(new Error("Couldn’t process that photo."))), "image/jpeg", 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn’t read that photo. Try a JPG or PNG.")); };
+    img.src = url;
+  });
+}
+
+async function signOut() {
+  await sb.auth.signOut();
+  state.session = state.profile = state.partner = null;
+  $("st-newpw").value = "";
+  await route();
+}
+
+function setupSettings() {
+  $$(".tabbar [data-tab]").forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+  $$("[data-theme-pref]").forEach(b => { b.onclick = () => { store.set("ow_theme", b.dataset.themePref); applyTheme(); }; });
+  $("st-out").onclick = signOut;
+  $("er-out").onclick = signOut;
+  $("er-retry").onclick = () => route();
+
+  onSubmit("f-profile", "st-name-err", async () => {
+    const name = $("st-name").value.trim();
+    if (!name) throw new Error("Your name can’t be empty.");
+    if (name.length > 40) throw new Error("Keep your name under 40 characters.");
+    const { error } = await sb.from("profiles").update({ name }).eq("id", state.profile.id);
+    if (error) throw error;
+    state.profile.name = name; renderHome(); toast("Name saved");
+  });
+
+  $("st-photo-btn").onclick = () => $("st-photo").click();
+  $("st-photo").onchange = () => {
+    const f = $("st-photo").files[0]; $("st-photo").value = "";
+    if (!f) return;
+    busy($("st-photo-btn"), async () => {
+      if (!f.type.startsWith("image/")) throw new Error("Choose an image file.");
+      const blob = await resizeImage(f, 512);
+      const path = `${state.profile.id}/avatar.jpg`;
+      const up = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      const { error } = await sb.from("profiles").update({ avatar_path: path }).eq("id", state.profile.id);
+      if (error) throw error;
+      avatarCache.delete(path); state.profile.avatar_path = path;
+      renderSettings(); renderHome(); toast("Photo updated");
+    });
+  };
+  $("st-photo-rm").onclick = () => busy($("st-photo-rm"), async () => {
+    const path = state.profile.avatar_path;
+    const { error } = await sb.from("profiles").update({ avatar_path: null }).eq("id", state.profile.id);
+    if (error) throw error;
+    if (path) { await sb.storage.from("avatars").remove([path]); avatarCache.delete(path); }
+    state.profile.avatar_path = null; renderSettings(); renderHome(); toast("Photo removed");
+  });
+
+  onSubmit("f-email", "st-email-err", async () => {
+    const email = $("st-newemail").value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.");
+    const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: location.origin });
+    if (error) throw error;
+    $("st-newemail").value = "";
+    toast("Check your inbox to confirm the new email");
+  });
+  onSubmit("f-pw", "st-pw-err", async () => {
+    const pw = $("st-newpw").value;
+    if (pw.length < 8) throw new Error("Use at least 8 characters.");
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) throw error;
+    $("st-newpw").value = ""; toast("Password changed");
+  });
+
+  $("st-disc").onclick = () => $("dlg-disc").showModal();
+  $("dd-cancel").onclick = () => $("dlg-disc").close();
+  $("dd-confirm").onclick = () => busy($("dd-confirm"), async () => {
+    const { error } = await sb.rpc("disconnect_partner");
+    if (error) throw error;
+    $("dlg-disc").close(); toast("You’ve disconnected");
+    await route();
+  });
+}
+
+// ---------- Boot ----------
+function watch() {
+  const tick = async () => {
+    if (document.hidden || !state.session || state.recovering || !sb) return;
+    try {
+      const { data } = await sb.from("profiles").select("couple_id").eq("id", state.session.user.id).single();
+      if (data && data.couple_id !== state.profile.couple_id) { await route(); return; }
+      if (!$("connect").hidden) renderInvite();
+    } catch (e) { /* offline: try again next time */ }
+  };
+  setInterval(tick, 5000);
+  document.addEventListener("visibilitychange", tick);
+}
+
+async function boot() {
+  applyTheme();
+  const syncOnline = () => { $("offline").hidden = navigator.onLine; };
+  addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
+  setupAuth(); setupConnect(); setupSettings();
+
+  const wait = new Promise(r => setTimeout(r, 1200));
+  const err = initClient();
+  if (err) { await wait; showScreen("auth"); authMode("signin"); $("si-err").textContent = err; return; }
+
+  sb.auth.onAuthStateChange(event => {
+    if (event === "PASSWORD_RECOVERY") { state.recovering = true; setTimeout(route, 0); }
+    else if (event === "SIGNED_OUT") setTimeout(route, 0);
+  });
+  await wait;
+  await route();
+  watch();
+}
+boot();

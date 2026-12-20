@@ -11,6 +11,8 @@ Private letters for long-distance couples.
 - `distance.js`: distance line, city picker, units
 - `attach.js`: voice notes and photos in letters
 - `account.js`: notifications, data download, account deletion
+- `push.js`, `sw.js`, `manifest.webmanifest`, icons: push notifications and installing to the Home Screen
+- `supabase/functions/send-push`: the push-sending function (deployed in Supabase)
 - `cities.json`: city list for the picker (GeoNames, CC BY 4.0)
 - `config.js`: YOUR Supabase URL and publishable key (never the sb_secret_ key)
 - `supabase/`: SQL for each milestone plus `permissions.sql`, run once each in the Supabase SQL Editor

@@ -26,6 +26,7 @@ function notifText(n) {
     case "letter_opened": return [`${from} opened your letter`, "They’ve read it."];
     case "partner_connected": return [`${d.name || "Your partner"} accepted your invitation`, "You’re connected."];
     case "partner_disconnected": return [`${d.name || "Your partner"} disconnected`, "Your connection has ended."];
+    case "test": return ["Test notification", "Push notifications are working."];
     default: return ["Update", ""];
   }
 }
@@ -100,7 +101,7 @@ async function savePrefs() {
     user_id: state.profile.id, letters: $("n-letters").checked, unlocks: $("n-unlocks").checked,
     receipts: $("n-receipts").checked, connection: $("n-connection").checked, show_titles: $("n-titles").checked,
     quiet_enabled: $("n-quiet").checked, quiet_start: $("n-qstart").value || "22:00", quiet_end: $("n-qend").value || "07:00",
-    updated_at: new Date().toISOString()
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone, updated_at: new Date().toISOString()
   };
   const { error } = await sb.from("notification_prefs").upsert(p);
   if (error) throw error;

@@ -120,7 +120,7 @@ function showTab(name) {
 async function shellInit() {
   renderHome(); renderSettings();
   showTab(store.get("ow_tab") || "home");
-  lettersInit(); distanceInit(); accountInit();
+  lettersInit(); distanceInit(); accountInit(); pushInit();
 }
 function renderHome() {
   const me = state.profile, pt = state.partner;
@@ -258,7 +258,7 @@ async function boot() {
   applyTheme();
   const syncOnline = () => { $("offline").hidden = navigator.onLine; };
   addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
-  setupAuth(); setupConnect(); setupSettings(); setupLetters(); setupDistance(); setupAttach(); setupAccount();
+  setupAuth(); setupConnect(); setupSettings(); setupLetters(); setupDistance(); setupAttach(); setupAccount(); setupPush();
 
   const wait = new Promise(r => setTimeout(r, 1200));
   const err = initClient();

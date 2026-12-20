@@ -9,7 +9,7 @@ async function route() {
   catch (e) {
     if (state.session) { $("er-msg").textContent = niceError(e); showScreen("error"); return; }
   }
-  if (!state.session || !state.profile || !state.profile.couple_id) lettersReset();
+  if (!state.session || !state.profile || !state.profile.couple_id) lettersReset(); distanceReset();
   if (!state.session) {
     if (!store.get("ow_onboarded")) { showScreen("onboarding"); obGo(0); }
     else { showScreen("auth"); authMode("signin"); }
@@ -115,11 +115,12 @@ function showTab(name) {
   });
   window.scrollTo(0, 0);
   if (name === "letters" && typeof lettersRefresh === "function") lettersRefresh();
+  if (name === "distance" && typeof distanceRefresh === "function") distanceRefresh();
 }
 async function shellInit() {
   renderHome(); renderSettings();
   showTab(store.get("ow_tab") || "home");
-  lettersInit();
+  lettersInit(); distanceInit();
 }
 function renderHome() {
   const me = state.profile, pt = state.partner;
@@ -131,6 +132,7 @@ function renderHome() {
   $("h-since").textContent = !pt ? "" : s === "today" ? "You connected today" : "Connected for " + s;
   paintAvatar($("h-me-av"), me.name, me.avatar_path);
   if (pt) paintAvatar($("h-pt-av"), pt.name, pt.avatar_path);
+  if (typeof renderDistance === "function") renderDistance();
 }
 
 // ---------- Settings ----------
@@ -245,7 +247,7 @@ function watch() {
       const { data } = await sb.from("profiles").select("couple_id").eq("id", state.session.user.id).single();
       if (data && data.couple_id !== state.profile.couple_id) { await route(); return; }
       if (!$("connect").hidden) renderInvite();
-      lettersTick();
+      lettersTick(); distanceTick();
     } catch (e) { /* offline: try again next time */ }
   };
   setInterval(tick, 5000);
@@ -256,7 +258,7 @@ async function boot() {
   applyTheme();
   const syncOnline = () => { $("offline").hidden = navigator.onLine; };
   addEventListener("online", syncOnline); addEventListener("offline", syncOnline); syncOnline();
-  setupAuth(); setupConnect(); setupSettings(); setupLetters();
+  setupAuth(); setupConnect(); setupSettings(); setupLetters(); setupDistance();
 
   const wait = new Promise(r => setTimeout(r, 1200));
   const err = initClient();

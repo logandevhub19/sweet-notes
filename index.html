@@ -148,10 +148,11 @@
   <main id="views">
     <section id="v-home" class="view">
       <header class="hero"><p class="eyebrow" id="h-date"></p><h1 id="h-greet"></h1></header>
-      <div class="pair card">
-        <div class="who"><div class="avatar" id="h-me-av"></div><span id="h-me-name"></span></div>
-        <div class="line wide"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
-        <div class="who"><div class="avatar" id="h-pt-av"></div><span id="h-pt-name"></span></div>
+      <div class="card">
+        <div class="dline" id="h-dline"><div class="dwrap"><div class="avatar" id="h-me-av"></div><div class="drule"></div><div class="avatar" id="h-pt-av"></div></div></div>
+        <div class="dnames"><span><strong id="h-me-name"></strong></span><span class="r"><strong id="h-pt-name"></strong></span></div>
+        <p class="dbig" id="h-dist"></p>
+        <button class="link tc" id="h-to-dist" type="button">See distance</button>
       </div>
       <p class="center sub" id="h-since"></p>
       <div class="card">
@@ -187,8 +188,25 @@
 
     <section id="v-distance" class="view" hidden>
       <h1>Distance</h1>
-      <div class="empty"><div class="line"><span class="dot"></span><span class="rule"></span><span class="dot"></span></div>
-        <h2>The line between you</h2><p class="sub">Add your cities and the line will show how far apart you are. Coming soon.</p></div>
+      <div class="card">
+        <div class="dline" id="d-line"><div class="dwrap"><div class="avatar" id="d-me-av"></div><div class="drule"></div><div class="avatar" id="d-pt-av"></div></div></div>
+        <div class="dnames">
+          <span><strong id="d-me-name"></strong><small id="d-me-city"></small></span>
+          <span class="r"><strong id="d-pt-name"></strong><small id="d-pt-city"></small></span>
+        </div>
+        <p class="dbig" id="d-big"></p>
+        <p class="sub center" id="d-sub"></p>
+      </div>
+      <div class="card">
+        <h2>Your city</h2>
+        <p class="sub" id="d-mycity"></p>
+        <div class="row"><button id="d-set" class="btn primary" type="button">Choose your city</button><button id="d-clear" class="btn ghost" type="button" hidden>Remove</button></div>
+        <p class="sub" style="margin:14px 0 0">Your partner sees your city name and the distance, nothing more. Exact locations are never shared.</p>
+      </div>
+      <div class="card">
+        <h2>Units</h2>
+        <div class="seg" role="group" aria-label="Distance units"><button type="button" data-unit="mi">Miles</button><button type="button" data-unit="km">Kilometers</button></div>
+      </div>
     </section>
 
     <section id="v-story" class="view" hidden>
@@ -246,6 +264,11 @@
       </div>
 
       <div class="card">
+        <h2>Distance units</h2>
+        <div class="seg" role="group" aria-label="Distance units"><button type="button" data-unit="mi">Miles</button><button type="button" data-unit="km">Kilometers</button></div>
+      </div>
+
+      <div class="card">
         <h2>Partner</h2>
         <p class="sub">Connected with <strong id="st-pt-name"></strong><br><span id="st-pt-since"></span></p>
         <button id="st-disc" class="btn danger" type="button">Disconnect…</button>
@@ -266,6 +289,26 @@
     <button type="button" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
   </nav>
 </div>
+
+<section id="citypick" class="sheet" hidden aria-label="Choose your city">
+  <header class="sheet-top"><button id="cy-close" class="link" type="button">Cancel</button><span class="sub">Your city</span><span></span></header>
+  <div class="sheet-body">
+    <div id="cy-search">
+      <label for="cy-q">Search for your city</label>
+      <input id="cy-q" type="search" autocomplete="off" autocapitalize="words" placeholder="For example, Fort Lauderdale">
+      <div id="cy-list" class="list" style="margin-top:14px"></div>
+    </div>
+    <div id="cy-confirm" hidden>
+      <h2>Set your city to</h2>
+      <p class="dbig" id="cy-chosen"></p>
+      <p class="sub center">Your partner will see this city name and the distance between you.</p>
+      <button id="cy-save" class="btn primary" type="button">Use this city</button>
+      <button id="cy-other" class="btn" type="button">Choose another</button>
+    </div>
+    <p class="sub center" id="cy-msg" role="status"></p>
+    <p class="sub center" style="font-size:.8rem">City data from GeoNames, licensed CC BY 4.0</p>
+  </div>
+</section>
 
 <section id="editor" class="sheet" hidden aria-label="Write a letter">
   <header class="sheet-top"><button id="ed-back" class="link" type="button">Back</button><span id="ed-status" class="sub" role="status"></span><button id="ed-next" class="btn primary sm" type="button">Review</button></header>
@@ -321,5 +364,6 @@
 <script src="core.js"></script>
 <script src="auth.js"></script>
 <script src="letters.js"></script>
+<script src="distance.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -128,7 +128,7 @@ async function loadMe() {
   state.session = session;
   if (!session) { state.profile = null; state.partner = null; return; }
   const { data: prof, error } = await sb.from("profiles")
-    .select("id,name,avatar_path,couple_id").eq("id", session.user.id).single();
+    .select("id,name,avatar_path,couple_id,distance_unit").eq("id", session.user.id).single();
   if (error) throw error;
   state.profile = prof;
   if (prof.couple_id) {

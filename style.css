@@ -147,3 +147,19 @@ input[type=search],input[type=datetime-local]{-webkit-appearance:none;appearance
 .envl .seal{position:absolute;top:70px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--accent);transition:opacity .5s}
 .envl.open .seal{opacity:0}
 @media(prefers-reduced-motion:reduce){.envl .flap,.envl .seal{transition:none}}
+
+/* distance line */
+.dline{--node:64px;display:flex;justify-content:center;padding:10px 0 4px}
+.dwrap{display:flex;align-items:center;max-width:100%;
+  width:calc(var(--node) * 2 + var(--pct, .55) * (100% - var(--node) * 2));transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.dwrap .avatar{width:var(--node);height:var(--node);flex:none;font-size:calc(var(--node) * .42)}
+.drule{flex:1;min-width:0;height:1.5px;background:var(--accent)}
+.dline.dashed .drule{background:none;height:0;border-top:2px dashed var(--accent);opacity:.7}
+.dline.together .dwrap .avatar:last-child{margin-left:-14px}
+.dnames{display:flex;justify-content:space-between;gap:12px;margin:12px 2px 0}
+.dnames span{min-width:0}.dnames .r{text-align:right}
+.dnames small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.dbig{font-family:var(--serif);font-size:2.1rem;font-weight:500;line-height:1.15;text-align:center;margin:18px 0 4px;overflow-wrap:anywhere}
+.tc{display:block;margin:0 auto}
+@media(max-width:380px){.dline{--node:54px}.dbig{font-size:1.8rem}}
+@media(prefers-reduced-motion:reduce){.dwrap{transition:none}}

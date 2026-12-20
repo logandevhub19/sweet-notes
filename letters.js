@@ -170,8 +170,10 @@ async function deleteLetter(x, isDraft) {
   const ok = await askConfirm(isDraft ? "Delete this draft?" : "Delete this letter?",
     isDraft ? "This draft will be removed." : "Your partner hasn’t opened it yet. Deleting removes it for both of you, and it can’t be undone.", "Delete");
   if (!ok) return;
+  const paths = await attPaths(x.id);
   const { data, error } = await sb.from("letters").delete().eq("id", x.id).select("id");
   if (error) throw error;
+  if (data.length) await attRemoveFiles(paths);
   if (!data.length) toast("That letter was already opened, so it can’t be deleted.", "bad"); else toast("Deleted");
   await loadLetters();
 }
@@ -212,6 +214,7 @@ function showReader(o, animate) {
     ? (d.opened_at ? "Opened " + fmtDateTime(d.opened_at) : d.unlock_at && new Date(d.unlock_at) > new Date() ? "Sealed until " + fmtDateTime(d.unlock_at) : "Not opened yet")
     : "";
   readerButtons();
+  showAttachments(o);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   paper.classList.remove("rise");
   if (animate && !reduce) {
@@ -231,6 +234,7 @@ function openSealed(x) {
   $("rd-sealed-count").replaceChildren("Opens in ", unlockSpan(x.unlock_at));
 }
 function closeReader() {
+  $$("#rd-att audio").forEach(a => a.pause());
   clearTimeout(L.revealTimer);
   $("reader").hidden = true; setBodyLock(false); L.reading = null; L.sealedId = null;
 }
@@ -265,16 +269,17 @@ function openEditor(d) {
   setStatus(ed.id ? "Draft" : ""); updateCounts();
   $("review").hidden = true; $("editor").hidden = false; setBodyLock(true); $("editor").scrollTop = 0;
   if (!ed.id && matchMedia("(pointer:fine)").matches) $("ed-title").focus();
+  attOpen();
 }
 function edInput() {
   ed.version++; ed.dirty = true; backupDraft(); setStatus("Not saved yet"); updateCounts();
   clearTimeout(ed.timer); ed.timer = setTimeout(saveDraft, 1500);
 }
-async function saveDraft() {
+async function saveDraft(force) {
   clearTimeout(ed.timer);
   if (ed.saving) { ed.again = true; return; }
   const title = $("ed-title").value.slice(0, 120), body = $("ed-body").value, v = ed.version;
-  if (!ed.id && !title.trim() && !body.trim()) { ed.dirty = false; clearBackup(); setStatus(""); return; }
+  if (!force && !ed.id && !title.trim() && !body.trim()) { ed.dirty = false; clearBackup(); setStatus(""); return; }
   ed.saving = true; setStatus("Saving…");
   try {
     if (ed.id) {
@@ -301,7 +306,7 @@ async function flushDraft() {
 async function closeEditor() {
   const ok = await flushDraft();
   if (!ok) toast("Saved on this device only. Open Letters to restore it later.");
-  $("editor").hidden = true; setBodyLock(false);
+  $("editor").hidden = true; setBodyLock(false); attReset();
   await loadLetters(); checkBackup();
 }
 function wrapSel(mark) {
@@ -315,8 +320,13 @@ async function discardDraft() {
   if (!ok) return;
   clearTimeout(ed.timer); ed.dirty = false;
   while (ed.saving) await sleep(80);
-  if (ed.id) { const { error } = await sb.from("letters").delete().eq("id", ed.id); if (error) throw error; }
-  ed.id = null; clearBackup(); $("editor").hidden = true; setBodyLock(false);
+  if (ed.id) {
+    const paths = await attPaths(ed.id);
+    const { error } = await sb.from("letters").delete().eq("id", ed.id);
+    if (error) throw error;
+    await attRemoveFiles(paths);
+  }
+  ed.id = null; clearBackup(); $("editor").hidden = true; setBodyLock(false); attReset();
   toast("Draft discarded"); await loadLetters(); checkBackup();
 }
 
@@ -329,6 +339,7 @@ async function goReview() {
   $("rv-to").textContent = partnerName();
   $("rv-title").textContent = $("ed-title").value.trim() || "Untitled letter";
   setRich($("rv-body"), $("ed-body").value);
+  $("rv-att").textContent = attSummary();
   document.querySelector('input[name="dl"][value="now"]').checked = true;
   const when = $("rv-when"); when.hidden = true; when.min = localInput(new Date(Date.now() + 120000));
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(9, 0, 0, 0);
@@ -348,7 +359,7 @@ async function sendLetter() {
   if (error) throw error;
   const sealed = unlock ? `Sealed until ${fmtDateTime(unlock)}` : "Letter sent";
   ed.id = null; ed.dirty = false; clearBackup();
-  $("review").hidden = true; $("editor").hidden = true; setBodyLock(false);
+  $("review").hidden = true; $("editor").hidden = true; setBodyLock(false); attReset();
   L.folder = "sent"; showTab("letters"); toast(sealed);
   await loadLetters();
 }

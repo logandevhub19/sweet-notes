@@ -145,7 +145,6 @@
 
 <!-- Main app -->
 <div id="shell" class="screen" hidden>
-  <button id="bell" class="bell" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bell-badge" hidden></span></button>
   <main id="views">
     <section id="v-home" class="view">
       <header class="hero"><p class="eyebrow" id="h-date"></p><h1 id="h-greet"></h1></header>
@@ -256,29 +255,6 @@
       </div>
 
       <div class="card">
-        <h2>Notifications</h2>
-        <label class="tog" for="n-letters"><span>New letters<small>When your partner sends you one</small></span><input id="n-letters" type="checkbox"></label>
-        <label class="tog" for="n-unlocks"><span>Sealed letters opening</span><input id="n-unlocks" type="checkbox"></label>
-        <label class="tog" for="n-receipts"><span>When your letters are read</span><input id="n-receipts" type="checkbox"></label>
-        <label class="tog" for="n-connection"><span>Connection changes</span><input id="n-connection" type="checkbox"></label>
-        <label class="tog" for="n-titles"><span>Show letter titles<small>Off by default. Letter contents are never shown.</small></span><input id="n-titles" type="checkbox"></label>
-        <label class="tog" for="n-quiet"><span>Quiet hours<small>No pop-up alerts during these times</small></span><input id="n-quiet" type="checkbox"></label>
-        <div id="n-times" class="times" hidden>
-          <div><label for="n-qstart">From</label><input id="n-qstart" type="time"></div>
-          <div><label for="n-qend">Until</label><input id="n-qend" type="time"></div>
-        </div>
-        <p class="sub" style="margin:12px 0 0">These apply inside the app. Lock-screen push notifications come in a later update.</p>
-      </div>
-
-      <div class="card">
-        <h2>Privacy and data</h2>
-        <p class="sub">Your letters are only visible to you and your partner inside the app. Your partner sees your city name and the distance, never exact locations.</p>
-        <button id="ex-btn" class="btn" type="button">Download my data</button>
-        <button id="ss-others" class="btn" type="button">Sign out of other devices</button>
-        <p class="err" id="px-err" role="alert"></p>
-      </div>
-
-      <div class="card">
         <h2>Appearance</h2>
         <div class="seg" role="group" aria-label="Appearance">
           <button type="button" data-theme-pref="system">System</button>
@@ -300,8 +276,7 @@
 
       <div class="card">
         <h2>Delete account</h2>
-        <p class="sub">Permanently remove your account and its data.</p>
-        <button id="st-del" class="btn danger" type="button">Delete my account…</button>
+        <p class="sub">Permanent account deletion, with identity check and data export, arrives in a later update.</p>
       </div>
     </section>
   </main>
@@ -341,19 +316,6 @@
     <input id="ed-title" class="ed-title" maxlength="120" placeholder="Title" aria-label="Title" autocomplete="off">
     <div class="tb"><button id="ed-bold" type="button" aria-label="Bold"><b>B</b></button><button id="ed-italic" type="button" aria-label="Italic"><i>I</i></button><span id="ed-count" class="sub"></span></div>
     <textarea id="ed-body" class="ed-body" maxlength="20000" placeholder="Dear you," aria-label="Your letter"></textarea>
-    <div class="att">
-      <h2>Attachments</h2>
-      <div class="vrow">
-        <button id="vr-btn" class="mic" type="button" aria-label="Record a voice note"></button>
-        <div class="vtext"><strong id="vr-state">Add a voice note</strong><span id="vr-time">Record as long as you like</span></div>
-      </div>
-      <audio id="vr-player" controls hidden></audio>
-      <button id="vr-remove" class="btn ghost" type="button" hidden>Remove voice note</button>
-      <button id="ph-add" class="btn" type="button">Add photos</button>
-      <input id="ph-input" type="file" accept="image/*" multiple hidden>
-      <div id="ph-grid" class="pgrid"></div>
-      <p class="err" id="att-err" role="alert"></p>
-    </div>
     <button id="ed-delete" class="link" type="button">Discard draft</button>
   </div>
 </section>
@@ -363,7 +325,6 @@
   <div class="sheet-body">
     <h1>Review your letter</h1><p class="sub">To <strong id="rv-to"></strong></p>
     <article class="paper"><h2 id="rv-title"></h2><div id="rv-body" class="rich"></div></article>
-    <p class="sub" id="rv-att"></p>
     <fieldset class="deliver">
       <legend>Delivery</legend>
       <label class="opt"><input type="radio" name="dl" value="now" checked> Deliver now</label>
@@ -381,7 +342,7 @@
     <div id="rd-env" class="envl" hidden><i class="flap"></i><b class="seal"></b></div>
     <div id="rd-sealed" class="center" hidden><p id="rd-sealed-text"></p><p class="sub" id="rd-sealed-count"></p></div>
     <article id="rd-paper" class="paper" hidden>
-      <p class="eyebrow" id="rd-meta"></p><h1 id="rd-title"></h1><div id="rd-body" class="rich"></div><div id="rd-att" class="rd-att"></div><p class="sub" id="rd-foot"></p>
+      <p class="eyebrow" id="rd-meta"></p><h1 id="rd-title"></h1><div id="rd-body" class="rich"></div><p class="sub" id="rd-foot"></p>
     </article>
     <div class="row" id="rd-actions" hidden><button id="rd-fav" class="btn" type="button">Favorite</button><button id="rd-arch" class="btn" type="button">Archive</button></div>
   </div>
@@ -391,37 +352,6 @@
   <h2 id="cf-title"></h2><p id="cf-text"></p>
   <div class="row"><button id="cf-cancel" class="btn" type="button">Cancel</button><button id="cf-ok" class="btn danger-fill" type="button">Delete</button></div>
 </dialog>
-
-<section id="notifs" class="sheet" hidden aria-label="Notifications">
-  <header class="sheet-top"><button id="nf-close" class="link" type="button">Close</button><span class="sub">Notifications</span><span></span></header>
-  <div class="sheet-body">
-    <div class="row"><button id="nf-readall" class="btn" type="button">Mark all read</button><button id="nf-clear" class="btn ghost" type="button">Clear all</button></div>
-    <div id="nf-list" class="list" style="margin-top:14px"></div>
-    <p id="nf-empty" class="sub center" hidden>You’re all caught up.</p>
-  </div>
-</section>
-
-<section id="delacct" class="sheet" hidden aria-label="Delete account">
-  <header class="sheet-top"><button id="da-close" class="link" type="button">Cancel</button><span></span><span></span></header>
-  <div class="sheet-body">
-    <h1>Delete your account</h1>
-    <p class="sub">This is permanent and can’t be undone. Here’s exactly what happens:</p>
-    <ul class="fx">
-      <li>Your profile, photo, city and notification settings are deleted.</li>
-      <li>Your drafts, and letters your partner hasn’t opened yet, are deleted along with their voice notes and photos.</li>
-      <li>Letters your partner has already opened stay in their inbox, because they keep their copy. They’ll show as from “Your former partner”.</li>
-      <li>Letters you received are removed with your account. Your partner keeps their sent copies.</li>
-      <li>Your connection ends, location sharing stops, and your partner is told you disconnected.</li>
-    </ul>
-    <p class="sub">Want a copy first? Close this and use “Download my data” in Settings.</p>
-    <label for="da-pw">Your password</label>
-    <input id="da-pw" type="password" autocomplete="current-password">
-    <label for="da-type">Type DELETE to confirm</label>
-    <input id="da-type" autocomplete="off" autocapitalize="characters" spellcheck="false">
-    <p class="err" id="da-err" role="alert"></p>
-    <button id="da-go" class="btn danger-fill" type="button" disabled>Delete my account</button>
-  </div>
-</section>
 
 <dialog id="dlg-disc">
   <h2>Disconnect from <span id="dd-name"></span>?</h2>
@@ -435,7 +365,5 @@
 <script src="auth.js"></script>
 <script src="letters.js"></script>
 <script src="distance.js"></script>
-<script src="attach.js"></script>
-<script src="account.js"></script>
 <script src="app.js"></script>
 </body></html>

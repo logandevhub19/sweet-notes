@@ -1,24 +1,23 @@
-# Open When
+# Sweet Notes
 
-## First push
-Create an empty repo on GitHub, then run this inside this folder:
+Private letters for long-distance couples.
 
-    git init
-    git add .
-    git commit -m "first version"
-    git branch -M main
-    git remote add origin https://github.com/YOUR-USERNAME/open-when.git
-    git push -u origin main
+## Files
+- `index.html`, `style.css`: the screens and design
+- `core.js`: helpers, Supabase client, shared data
+- `auth.js`: onboarding, sign in, sign up, password reset
+- `app.js`: connect/invite flow, home, settings, boot
+- `letters.js`: inbox, sent, drafts, editor, review and send, letter reader
+- `distance.js`: distance line, city picker, units
+- `attach.js`: voice notes and photos in letters
+- `account.js`: notifications, data download, account deletion
+- `cities.json`: city list for the picker (GeoNames, CC BY 4.0)
+- `config.js`: YOUR Supabase URL and publishable key (never the sb_secret_ key)
+- `supabase/`: SQL for each milestone plus `permissions.sql`, run once each in the Supabase SQL Editor
 
-In Netlify: Add new project > Import an existing project > GitHub > pick the repo > Deploy.
-
-## Updates
+## Updating the site
     git add .
     git commit -m "what changed"
     git push
 
 Netlify redeploys on each push.
-
-## Supabase setup
-Open `config.js` and paste your Project URL and publishable key (`sb_publishable_...`).
-Never paste the `sb_secret_...` key anywhere in this project.

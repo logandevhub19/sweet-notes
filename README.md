@@ -3,7 +3,11 @@
 Private letters for long-distance couples.
 
 ## Screens
+![Main Screens](main.png)
 
+![Connect Partner](connectpartner.png)
+
+![Onboarding and Sign In](onboarding-signin.png)
 
 ## Files
 - `index.html`, `style.css`: the screens and design

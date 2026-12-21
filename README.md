@@ -2,6 +2,26 @@
 
 Private letters for long-distance couples.
 
+## Features
+
+- Private accounts and authentication
+
+- Partner invitations and account linking
+
+- Personal letter inbox
+
+- Write, save, and send letters
+
+- Scheduled and time-locked letters
+
+- Voice notes and photo attachments
+
+- Distance sharing
+
+- Push notifications
+
+- Account settings and account deletion
+
 ## Screens
 ![Main Screens](main.png)
 

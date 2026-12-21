@@ -2,6 +2,9 @@
 
 Private letters for long-distance couples.
 
+## Screens
+
+
 ## Files
 - `index.html`, `style.css`: the screens and design
 - `core.js`: helpers, Supabase client, shared data
